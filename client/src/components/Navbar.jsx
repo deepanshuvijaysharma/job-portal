@@ -26,7 +26,7 @@ const Navbar = () => {
             <Link to={"/applications"}>Applied Jobs</Link>
             <p>|</p>
             <p className="max-sm:hidden">
-              Hi, {user.firstName + " " + user.lastName}
+              Hi, {user.firstName + "" + user.lastName}
             </p>
             <UserButton />
           </div>
@@ -36,7 +36,7 @@ const Navbar = () => {
               onClick={(e) => setShowRecruiterLogin(true)}
               className="text-gray-600"
             >
-              Recruiter Login{" "}
+              Recruiter Login{""}
             </button>
             <button
               onClick={(e) => openSignIn()}

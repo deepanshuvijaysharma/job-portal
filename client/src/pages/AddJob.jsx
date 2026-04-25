@@ -1,6 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import Quill from "quill";
 import { JobCategories, JobLocations } from "../assets/assets";
+import axios from "axios";
+import { useContext } from "react";
+import { AppContext } from "../context/AppContext";
+import { toast } from "react-toastify";
 
 const AddJob = () => {
   const [title, setTitle] = useState("");
@@ -12,6 +16,39 @@ const AddJob = () => {
   const editorRef = useRef(null);
   const quilRef = useRef(null);
 
+  const { backendUrl, companyToken } = useContext(AppContext);
+  const onSubmitHandler = async (e) => {
+    e.preventDefault();
+    try {
+      const description = quilRef.current.root.innerHTML;
+
+      const { data } = await axios.post(
+        backendUrl + "/api/company/post-job",
+        {
+          title,
+          description,
+          location,
+          salary,
+          category,
+          level,
+        },
+        {
+          headers: { token: companyToken },
+        },
+      );
+      if (data.success) {
+        toast.success(data.message);
+        setTitle("");
+        setSalary(0);
+        quilRef.current.root.innerHTML = "";
+      } else {
+        toast.error(data.message);
+      }
+    } catch (error) {
+      toast.error(error.message);
+    }
+  };
+
   useEffect(() => {
     // Initiate Quill only once
     if (!quilRef.current && editorRef.current) {
@@ -21,7 +58,10 @@ const AddJob = () => {
     }
   }, []);
   return (
-    <form className="container p-4 flex flex-col w-full items-start gap-3">
+    <form
+      onSubmit={onSubmitHandler}
+      className="container p-4 flex flex-col w-full items-start gap-3"
+    >
       <div className="w-full">
         <p className="mb-2">Job Title</p>
         <input
@@ -34,7 +74,7 @@ const AddJob = () => {
         />
       </div>
       <div className="w-full max-w-lg">
-        <p my-2>Job Description</p>
+        <p className="my-2">Job Description</p>
         <div ref={editorRef}></div>
       </div>
 
@@ -87,7 +127,11 @@ const AddJob = () => {
           min={0}
         />
       </div>
-      <button className="w-28 py-3 mt-4 bg-black text-white rounded">
+
+      <button
+        type="submit"
+        className="w-28 py-3 mt-4 bg-black text-white rounded"
+      >
         ADD
       </button>
     </form>
