@@ -21,51 +21,114 @@ export const getUserData = async (req, res) => {
 
 // Apply for a job
 
+// export const applyForJob = async (req, res) => {
+//   const { jobId } = req.body;
+//   // Use the clerk ID from the auth middleware
+//   const clerkId = req.auth.userId;
+
+//   try {
+//     // 1. Convert Clerk ID to MongoDB Internal _id
+//     const userData = await User.findOne({ clerkId });
+
+//     if (!userData) {
+//       return res.json({ success: false, message: "User not found" });
+//     }
+
+//     const mongoUserId = userData._id;
+
+//     // 2. Check if already applied using the MongoDB _id
+//     // findOne is more efficient than find().length for existence checks
+//     const isAlreadyApplied = await JobApplication.findOne({
+//       jobId,
+//       userId: mongoUserId,
+//     });
+
+//     if (isAlreadyApplied) {
+//       return res.json({ success: false, message: "Already Applied" });
+//     }
+
+//     // 3. Find the job to get the companyId
+//     const jobData = await Job.findById(jobId);
+
+//     if (!jobData) {
+//       return res.json({ success: false, message: "Job Not Found" });
+//     }
+
+//     // 4. Create the application with the correct MongoDB _id
+//     await JobApplication.create({
+//       companyId: jobData.companyId,
+//       userId: mongoUserId, // This fulfills the 'required' path in your schema
+//       jobId,
+//       date: Date.now(),
+//     });
+
+//     res.json({ success: true, message: "Applied Successfully" });
+//   } catch (error) {
+//     console.error("Application Error:", error);
+//     res.json({ success: false, message: error.message });
+//   }
+// };
+
 export const applyForJob = async (req, res) => {
   const { jobId } = req.body;
-  // Use the clerk ID from the auth middleware
   const clerkId = req.auth.userId;
 
   try {
-    // 1. Convert Clerk ID to MongoDB Internal _id
     const userData = await User.findOne({ clerkId });
 
     if (!userData) {
-      return res.json({ success: false, message: "User not found" });
+      return res.json({
+        success: false,
+        message: "User not found",
+      });
     }
 
     const mongoUserId = userData._id;
 
-    // 2. Check if already applied using the MongoDB _id
-    // findOne is more efficient than find().length for existence checks
-    const isAlreadyApplied = await JobApplication.findOne({
+    // Check already applied
+    const existingApplication = await JobApplication.findOne({
       jobId,
       userId: mongoUserId,
     });
 
-    if (isAlreadyApplied) {
-      return res.json({ success: false, message: "Already Applied" });
+    if (existingApplication) {
+      return res.json({
+        success: true,
+        alreadyApplied: true,
+        message: "Already Applied",
+      });
     }
 
-    // 3. Find the job to get the companyId
+    // Find job
     const jobData = await Job.findById(jobId);
 
     if (!jobData) {
-      return res.json({ success: false, message: "Job Not Found" });
+      return res.json({
+        success: false,
+        message: "Job Not Found",
+      });
     }
 
-    // 4. Create the application with the correct MongoDB _id
+    // Create application
     await JobApplication.create({
       companyId: jobData.companyId,
-      userId: mongoUserId, // This fulfills the 'required' path in your schema
+      userId: mongoUserId,
       jobId,
       date: Date.now(),
     });
 
-    res.json({ success: true, message: "Applied Successfully" });
+    return res.json({
+      success: true,
+      alreadyApplied: false,
+      message: "Applied Successfully",
+    });
   } catch (error) {
     console.error("Application Error:", error);
-    res.json({ success: false, message: error.message });
+
+    return res.json({
+      success: false,
+      message: error.message,
+    });
   }
 };
 // Get user applied applications
